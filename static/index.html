@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="author" content="邹昊｜工程技术中心｜zouhao2004">
+  <meta name="description" content="FrameGlance：在本地将 B 站视频按进度截取为缩略图，并导出带时间轴的内容速览大图。">
+  <title>FrameGlance · 视频内容速览</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="FrameGlance 首页">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>FrameGlance</span>
+    </a>
+    <div class="local-badge"><span></span> 本地运行 · 内容不出本机</div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">VIDEO, AT A GLANCE</p>
+        <h1>把长视频，变成<br><em>一眼读懂</em>的时间轴。</h1>
+        <p class="hero-description">粘贴 B 站视频链接，按进度自动截取画面。无需完整观看，也能快速定位关键内容。</p>
+      </div>
+      <ol class="hero-steps" aria-label="使用步骤">
+        <li><span>01</span><div><strong>粘贴链接</strong><small>支持 BV 视频与 b23 短链</small></div></li>
+        <li><span>02</span><div><strong>自动抽帧</strong><small>自由设置进度间隔与质量</small></div></li>
+        <li><span>03</span><div><strong>导出大图</strong><small>自定义标题，保存 PNG / JPG</small></div></li>
+      </ol>
+    </section>
+
+    <section class="generator-card" aria-labelledby="generator-title">
+      <div class="section-heading">
+        <div><span class="section-number">01</span><h2 id="generator-title">创建视频速览</h2></div>
+        <span class="hint">仅支持可公开访问的视频</span>
+      </div>
+      <form id="generator-form">
+        <label class="field-label" for="video-url">B 站视频链接</label>
+        <div class="url-row">
+          <div class="input-shell">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.1.1l2-2a5 5 0 0 0-7.1-7.1l-1.1 1.1M14 11a5 5 0 0 0-7.1-.1l-2 2A5 5 0 0 0 12 20l1.1-1.1"/></svg>
+            <input id="video-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://www.bilibili.com/video/BV…" required>
+          </div>
+          <button class="button button-secondary paste-button" id="paste-button" type="button">粘贴</button>
+        </div>
+
+        <div class="settings-grid">
+          <div class="setting-block">
+            <div class="setting-top"><label for="interval">截图间隔</label><output id="interval-output" for="interval">10%</output></div>
+            <input id="interval" type="range" min="1" max="50" step="1" value="10">
+            <div class="range-labels"><span>更细致</span><span id="frame-estimate">预计 11 张 · 含首尾</span><span>更精简</span></div>
+          </div>
+          <div class="setting-block">
+            <div class="setting-top"><label for="quality">图片质量</label><output id="quality-output" for="quality">85 · 清晰</output></div>
+            <input id="quality" type="range" min="40" max="100" step="1" value="85">
+            <div class="range-labels"><span>较小文件</span><span>缩略图 JPEG 质量</span><span>更高质量</span></div>
+          </div>
+        </div>
+
+        <div class="form-footer">
+          <p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>视频仅在当前电脑处理，任务文件保存在本地 data 目录。</p>
+          <button class="button button-primary" id="generate-button" type="submit"><span>生成内容速览</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="progress-card hidden" id="progress-card" aria-live="polite">
+      <div class="progress-icon" id="progress-icon"><span></span><span></span><span></span></div>
+      <div class="progress-copy">
+        <div class="progress-heading"><strong id="progress-message">正在解析视频…</strong><span id="progress-number">0%</span></div>
+        <div class="progress-track"><div id="progress-bar"></div></div>
+        <p id="progress-detail">解析与下载速度取决于视频长度和当前网络。</p>
+      </div>
+    </section>
+
+    <section class="error-card hidden" id="error-card" role="alert">
+      <div><strong>这次没有生成成功</strong><p id="error-message"></p><small>请检查链接、网络或视频访问权限；会员、付费、私密及地区限制视频无法直接处理。</small></div>
+      <button class="button button-secondary" id="error-close" type="button">知道了</button>
+    </section>
+
+    <div id="results" class="hidden">
+      <section class="results-overview" aria-labelledby="overview-title">
+        <div class="section-heading">
+          <div><span class="section-number">02</span><h2 id="overview-title">逐帧预览</h2></div>
+          <button class="text-button" id="new-task-button" type="button">＋ 新建任务</button>
+        </div>
+        <div class="video-summary">
+          <div><span class="summary-label">视频</span><h3 id="video-title"></h3></div>
+          <dl><div><dt>时长</dt><dd id="video-duration">—</dd></div><div><dt>截图</dt><dd id="frame-count">—</dd></div><div><dt>质量</dt><dd id="saved-quality">—</dd></div></dl>
+        </div>
+        <div class="thumbnail-grid" id="thumbnail-grid"></div>
+      </section>
+
+      <section class="sheet-section" aria-labelledby="sheet-title-heading">
+        <div class="section-heading">
+          <div><span class="section-number">03</span><h2 id="sheet-title-heading">导出内容大图</h2></div>
+          <span class="hint">修改标题或布局会实时重绘</span>
+        </div>
+        <div class="sheet-layout">
+          <aside class="export-panel">
+            <label class="field-label" for="sheet-title">大图标题</label>
+            <textarea id="sheet-title" rows="3" maxlength="100" placeholder="输入自定义标题"></textarea>
+            <div class="field-help"><span>留空时使用视频原标题</span><span id="title-count">0 / 100</span></div>
+
+            <label class="field-label" for="columns">每行图片</label>
+            <select id="columns">
+              <option value="auto">自动布局</option><option value="2">2 张</option><option value="3">3 张</option><option value="4">4 张</option><option value="5">5 张</option>
+            </select>
+
+            <label class="field-label" for="export-scale">导出清晰度</label>
+            <select id="export-scale"><option value="1">标准 · 1×</option><option value="2" selected>高清 · 2×</option></select>
+
+            <div class="export-actions">
+              <button class="button button-primary" id="download-png" type="button">下载 PNG 大图</button>
+              <button class="button button-secondary" id="download-jpg" type="button">下载 JPG 大图</button>
+            </div>
+            <p class="export-note">PNG 保留最佳画质；JPG 体积更小，适合分享。</p>
+          </aside>
+          <div class="canvas-wrap"><canvas id="sheet-canvas" aria-label="内容速览大图预览"></canvas><div class="canvas-loading" id="canvas-loading">正在拼合大图…</div></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer><span>FrameGlance v1.0.0</span><span>作者：邹昊 · 工程技术中心 · GitHub @zouhao2004</span></footer>
+  <div class="toast hidden" id="toast" role="status"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
